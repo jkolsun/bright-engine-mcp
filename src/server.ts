@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { getFile, listDir, searchFiles } from "./github.js";
 import { searchCode } from "./code-search.js";
+import { brainRead, brainList, brainSearch, brainWrite, brainAppend, brainHistory } from "./brain.js";
 
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -78,6 +79,65 @@ export function createServer(): McpServer {
         return { content: [{ type: "text" as const, text: `Error: ${err.message}` }], isError: true };
       }
     }
+  );
+
+  // ---- Brain tools (2026-12-19): shared read/write brain for claude.ai + Claude Code ----
+  const ok = (text: string) => ({ content: [{ type: "text" as const, text }] });
+  const fail = (err: any) => ({ content: [{ type: "text" as const, text: `Error: ${err.message}` }], isError: true });
+
+  server.tool(
+    "brainRead",
+    "Read a file (or list a folder) in Andrew's shared brain repo (ba-brain). Start every session by reading BRAIN.md.",
+    { path: z.string().describe("Path in the brain repo, e.g. 'BRAIN.md', 'tried/', 'data/traps.md'") },
+    async ({ path }) => { try { return ok(await brainRead(path)); } catch (e) { return fail(e); } }
+  );
+
+  server.tool(
+    "brainList",
+    "List every file in the brain repo (recursively), optionally under a folder.",
+    { prefix: z.string().optional().default("").describe("Folder to list, e.g. 'tried'. Empty for everything.") },
+    async ({ prefix }) => { try { return ok(await brainList(prefix)); } catch (e) { return fail(e); } }
+  );
+
+  server.tool(
+    "brainSearch",
+    "Search the brain repo for lines containing ALL the given words (case-insensitive). Use before any suggestion (search tried/ and decisions/) and before any number (data/). Skips raw/ unless include_raw is true.",
+    {
+      query: z.string().describe("Words to find, e.g. 'price first' or 'telnyx'"),
+      prefix: z.string().optional().default("").describe("Limit to a folder, e.g. 'tried'"),
+      include_raw: z.boolean().optional().default(false).describe("Also search raw/ (old chats and docs). Slower."),
+      limit: z.number().int().positive().optional().default(60),
+    },
+    async ({ query, prefix, include_raw, limit }) => { try { return ok(await brainSearch(query, prefix, include_raw, Math.min(limit, 200))); } catch (e) { return fail(e); } }
+  );
+
+  server.tool(
+    "brainWrite",
+    "Create or replace a file in the brain repo. Every write is a git commit (undoable). Refuses raw/, non-text files, and anything that looks like a secret (keys, card numbers). Prefer brainAppend for logs.",
+    {
+      path: z.string().describe("Path, e.g. 'tried/2026-12-20_price-first.md'"),
+      content: z.string().describe("Full new file content"),
+      message: z.string().describe("Commit message: what changed and why"),
+    },
+    async ({ path, content, message }) => { try { return ok(await brainWrite(path, content, message)); } catch (e) { return fail(e); } }
+  );
+
+  server.tool(
+    "brainAppend",
+    "Append lines to the end of a brain file (creates it if missing). Use for decisions/log.md, errors.md, inbox.md, data/traps.md.",
+    {
+      path: z.string(),
+      text: z.string().describe("Lines to add"),
+      message: z.string().describe("Commit message"),
+    },
+    async ({ path, text, message }) => { try { return ok(await brainAppend(path, text, message)); } catch (e) { return fail(e); } }
+  );
+
+  server.tool(
+    "brainHistory",
+    "Recent commits to the brain (optionally for one file). Use to see what changed or to find a version to restore.",
+    { path: z.string().optional().default(""), count: z.number().int().positive().optional().default(20) },
+    async ({ path, count }) => { try { return ok(await brainHistory(path, count)); } catch (e) { return fail(e); } }
   );
 
   return server;

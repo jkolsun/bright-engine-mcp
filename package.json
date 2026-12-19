@@ -2,7 +2,7 @@
   "name": "bright-engine-mcp",
   "version": "1.0.0",
   "type": "module",
-  "description": "MCP server for read-only GitHub access to bright_engine repo",
+  "description": "MCP server: read-only GitHub access to bright_engine + read/write shared brain (ba-brain)",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
