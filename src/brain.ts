@@ -30,6 +30,8 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\bsk-ant-[A-Za-z0-9\-_]{20,}/, "Anthropic key"],
   [/\bAKIA[0-9A-Z]{16}\b/, "AWS key"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
+  [/\b(AC|SK)[0-9a-f]{32}\b/, "Twilio account/key ID (GitHub blocks these)"],
+  [/\bxox[abposr]-[A-Za-z0-9-]{10,}/, "Slack token"],
 ];
 
 function luhn(digits: string): boolean {
