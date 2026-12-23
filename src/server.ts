@@ -88,7 +88,7 @@ export function createServer(): McpServer {
   server.tool(
     "brainRead",
     "Read a file (or list a folder) in Andrew's shared brain repo (ba-brain). Start every session by reading BRAIN.md.",
-    { path: z.string().describe("Path in the brain repo, e.g. 'BRAIN.md', 'tried/', 'data/traps.md'") },
+    { path: z.string().describe("Path in the brain repo, e.g. 'BRAIN.md', 'tried/', 'data/traps/ba-leads.md'") },
     async ({ path }) => { try { return ok(await brainRead(path)); } catch (e) { return fail(e); } }
   );
 
@@ -124,7 +124,7 @@ export function createServer(): McpServer {
 
   server.tool(
     "brainAppend",
-    "Append lines to the end of a brain file (creates it if missing). Use for decisions/log.md, errors.md, inbox.md, data/traps.md.",
+    "Append lines to the end of a brain file (creates it if missing). Use for decisions/log.md, errors.md, inbox.md, history/timeline.md, and new traps in data/traps/<system>.md (the file data/traps.md names for that table). Never append to data/traps.md itself: it is a short index with a 3,000 B cap.",
     {
       path: z.string(),
       text: z.string().describe("Lines to add"),
